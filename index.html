@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>存款利息计算器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f6f8; color: #1a1a1a; padding: 24px 16px;
+  }
+  .card {
+    max-width: 640px; margin: 0 auto; background: #fff;
+    border-radius: 16px; padding: 28px 24px;
+    box-shadow: 0 2px 16px rgba(0,0,0,.06);
+  }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .sub { color: #888; font-size: 13px; margin-bottom: 24px; }
+  label { display: block; font-size: 14px; color: #555; margin-bottom: 8px; }
+  input {
+    width: 100%; padding: 12px 14px; font-size: 18px;
+    border: 1px solid #ddd; border-radius: 10px; outline: none;
+  }
+  input:focus { border-color: #1677ff; }
+  .quick { display: flex; gap: 8px; margin: 12px 0 24px; flex-wrap: wrap; }
+  .quick button {
+    padding: 6px 14px; border: 1px solid #ddd; background: #fff;
+    border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .quick button:hover { border-color: #1677ff; color: #1677ff; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 12px 8px; text-align: right; border-bottom: 1px solid #f0f0f0; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #888; font-weight: 500; font-size: 13px; }
+  .interest { color: #e64545; font-weight: 600; }
+  .best { background: #fff7e6; }
+  .note { margin-top: 20px; font-size: 12px; color: #aaa; line-height: 1.7; }
+  .custom { margin-top: 24px; padding-top: 20px; border-top: 1px dashed #eee; }
+  .custom-row { display: flex; gap: 12px; }
+  .custom-row > div { flex: 1; }
+  .custom-result { margin-top: 14px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>存款利息计算器</h1>
+  <p class="sub">整存整取 · 以工商银行挂牌利率为例（2025-05-20 起执行）</p>
+
+  <label for="amount">存款金额（元）</label>
+  <input id="amount" type="number" value="100000" min="0" step="1000">
+  <div class="quick">
+    <button data-amt="10000">1万</button>
+    <button data-amt="50000">5万</button>
+    <button data-amt="100000">10万</button>
+    <button data-amt="200000">20万</button>
+    <button data-amt="500000">50万</button>
+    <button data-amt="1000000">100万</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>存期</th><th>年利率</th><th>到期利息</th><th>本息合计</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="custom">
+    <label>自定义利率试算</label>
+    <div class="custom-row">
+      <div>
+        <label for="rate">年利率（%）</label>
+        <input id="rate" type="number" value="1.55" step="0.01" min="0">
+      </div>
+      <div>
+        <label for="years">存期（年）</label>
+        <input id="years" type="number" value="3" step="0.5" min="0">
+      </div>
+    </div>
+    <p class="custom-result" id="customResult"></p>
+  </div>
+
+  <p class="note">
+    说明：利息 = 本金 × 年利率 × 存期（年），整存整取到期一次付息。<br>
+    挂牌利率为公开参考价，各网点实际执行利率可能不同（例如工行三年期定存实际可达 1.55%），
+    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。
+  </p>
+</div>
+
+<script>
+  // 工商银行整存整取挂牌利率（2025-05-20 起执行）
+  const TERMS = [
+    { label: '3个月', years: 0.25, rate: 0.65 },
+    { label: '6个月', years: 0.5,  rate: 0.85 },
+    { label: '1年',   years: 1,    rate: 0.95 },
+    { label: '2年',   years: 2,    rate: 1.05 },
+    { label: '3年',   years: 3,    rate: 1.25 },
+    { label: '5年',   years: 5,    rate: 1.30 },
+  ];
+
+  const amountEl = document.getElementById('amount');
+  const tbody = document.getElementById('tbody');
+  const fmt = n => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function render() {
+    const amount = parseFloat(amountEl.value) || 0;
+    // 找出年化收益最高的存期并高亮
+    const bestRate = Math.max(...TERMS.map(t => t.rate));
+    tbody.innerHTML = TERMS.map(t => {
+      const interest = amount * t.rate / 100 * t.years;
+      const cls = t.rate === bestRate ? ' class="best"' : '';
+      return `<tr${cls}>
+        <td>${t.label}</td>
+        <td>${t.rate.toFixed(2)}%</td>
+        <td class="interest">${fmt(interest)} 元</td>
+        <td>${fmt(amount + interest)} 元</td>
+      </tr>`;
+    }).join('');
+    renderCustom(amount);
+  }
+
+  function renderCustom(amount) {
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const years = parseFloat(document.getElementById('years').value) || 0;
+    const interest = amount * rate / 100 * years;
+    document.getElementById('customResult').innerHTML =
+      `按 ${rate}% 存 ${years} 年：利息 <span class="interest">${fmt(interest)} 元</span>，本息合计 ${fmt(amount + interest)} 元`;
+  }
+
+  amountEl.addEventListener('input', render);
+  document.getElementById('rate').addEventListener('input', render);
+  document.getElementById('years').addEventListener('input', render);
+  document.querySelectorAll('.quick button').forEach(btn => {
+    btn.addEventListener('click', () => { amountEl.value = btn.dataset.amt; render(); });
+  });
+
+  render();
+</script>
+</body>
+</html>
