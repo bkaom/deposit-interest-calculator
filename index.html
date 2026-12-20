@@ -45,7 +45,13 @@
 <body>
 <div class="card">
   <h1>存款利息计算器</h1>
-  <p class="sub">整存整取 · 以工商银行挂牌利率为例（2025-05-20 起执行）</p>
+  <p class="sub">整存整取 · 多家银行挂牌利率对比（参考价，以银行 App 显示为准）</p>
+  <label for="bank">选择银行类型</label>
+  <select id="bank" style="width:100%;padding:12px 14px;font-size:16px;border:1px solid #ddd;border-radius:10px;margin-bottom:20px;background:#fff">
+    <option value="state">国有大行（工行 / 农行 / 中行 / 建行 / 交行）</option>
+    <option value="postal">邮储银行</option>
+    <option value="joint">股份制银行（中信 / 浦发 / 兴业等，约）</option>
+  </select>
 
   <label for="amount">存款金额（元）</label>
   <input id="amount" type="number" value="100000" min="0" step="1000">
@@ -83,20 +89,22 @@
   <p class="note">
     说明：利息 = 本金 × 年利率 × 存期（年），整存整取到期一次付息。<br>
     挂牌利率为公开参考价，各网点实际执行利率可能不同（例如工行三年期定存实际可达 1.55%），
-    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。
+    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。<br>作者：missdong
   </p>
 </div>
 
 <script>
-  // 工商银行整存整取挂牌利率（2025-05-20 起执行）
-  const TERMS = [
-    { label: '3个月', years: 0.25, rate: 0.65 },
-    { label: '6个月', years: 0.5,  rate: 0.85 },
-    { label: '1年',   years: 1,    rate: 0.95 },
-    { label: '2年',   years: 2,    rate: 1.05 },
-    { label: '3年',   years: 3,    rate: 1.25 },
-    { label: '5年',   years: 5,    rate: 1.30 },
-  ];
+  // 整存整取挂牌利率参考（国有大行自 2025-05-20 起执行；股份制为约数）
+  const BANKS = {
+    state:  [0.65, 0.85, 0.95, 1.05, 1.25, 1.30],
+    postal: [0.65, 0.86, 0.98, 1.05, 1.25, 1.30],
+    joint:  [0.70, 0.95, 1.15, 1.20, 1.30, 1.35],
+  };
+  const LABELS = [['3个月',0.25],['6个月',0.5],['1年',1],['2年',2],['3年',3],['5年',5]];
+  function terms() {
+    const rates = BANKS[document.getElementById('bank').value];
+    return LABELS.map(([label,years],i)=>({label,years,rate:rates[i]}));
+  }
 
   const amountEl = document.getElementById('amount');
   const tbody = document.getElementById('tbody');
@@ -105,6 +113,7 @@
   function render() {
     const amount = parseFloat(amountEl.value) || 0;
     // 找出年化收益最高的存期并高亮
+    const TERMS = terms();
     const bestRate = Math.max(...TERMS.map(t => t.rate));
     tbody.innerHTML = TERMS.map(t => {
       const interest = amount * t.rate / 100 * t.years;
@@ -128,6 +137,7 @@
   }
 
   amountEl.addEventListener('input', render);
+  document.getElementById('bank').addEventListener('change', render);
   document.getElementById('rate').addEventListener('input', render);
   document.getElementById('years').addEventListener('input', render);
   document.querySelectorAll('.quick button').forEach(btn => {
