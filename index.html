@@ -45,7 +45,7 @@
 <body>
 <div class="card">
   <h1>存款利息计算器</h1>
-  <p class="sub">整存整取 · 多家银行挂牌利率对比（参考价，以银行 App 显示为准）</p>
+  <p class="sub">整存整取 · 零存整取 · 通知存款，多家银行挂牌利率对比（参考价，以银行 App 显示为准）</p>
   <label for="bank">选择银行类型</label>
   <select id="bank" style="width:100%;padding:12px 14px;font-size:16px;border:1px solid #ddd;border-radius:10px;margin-bottom:20px;background:#fff">
     <option value="state">国有大行（工行 / 农行 / 中行 / 建行 / 交行）</option>
@@ -72,6 +72,28 @@
   </table>
 
   <div class="custom">
+    <label>零存整取（每月存一笔，到期一次取）</label>
+    <label for="monthly">每月存入（元）</label>
+    <input id="monthly" type="number" value="1000" min="0" step="100">
+    <table style="margin-top:14px">
+      <thead>
+        <tr><th>存期</th><th>年利率</th><th>到期利息</th><th>本息合计</th></tr>
+      </thead>
+      <tbody id="tbodyMonthly"></tbody>
+    </table>
+  </div>
+
+  <div class="custom">
+    <label>通知存款（用上面的存款金额算，提前通知再取）</label>
+    <table>
+      <thead>
+        <tr><th>类型</th><th>年利率</th><th>存一年利息</th><th>本息合计</th></tr>
+      </thead>
+      <tbody id="tbodyNotice"></tbody>
+    </table>
+  </div>
+
+  <div class="custom">
     <label>自定义利率试算</label>
     <div class="custom-row">
       <div>
@@ -89,7 +111,7 @@
   <p class="note">
     说明：利息 = 本金 × 年利率 × 存期（年），整存整取到期一次付息。<br>
     挂牌利率为公开参考价，各网点实际执行利率可能不同（例如工行三年期定存实际可达 1.55%），
-    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。<br>作者：missdong
+    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。零存整取、通知存款利率为国有大行挂牌价（2025-05-20 起执行）。<br>作者：missdong
   </p>
 </div>
 
@@ -126,6 +148,39 @@
       </tr>`;
     }).join('');
     renderCustom(amount);
+    renderMonthly();
+    renderNotice(amount);
+  }
+
+  // 零存整取挂牌利率（国有大行自 2025-05-20 起执行）：1年 0.65%，3年/5年 0.85%
+  // 利息 = 每月存入 × 存入次数×(存入次数+1)/2 × 年利率/12
+  function renderMonthly() {
+    const monthly = parseFloat(document.getElementById('monthly').value) || 0;
+    const terms = [['1年', 12, 0.65], ['3年', 36, 0.85], ['5年', 60, 0.85]];
+    document.getElementById('tbodyMonthly').innerHTML = terms.map(([label, months, rate]) => {
+      const principal = monthly * months;
+      const interest = monthly * months * (months + 1) / 2 * rate / 100 / 12;
+      return `<tr>
+        <td>${label}（每月${fmt(monthly)}元）</td>
+        <td>${rate.toFixed(2)}%</td>
+        <td class="interest">${fmt(interest)} 元</td>
+        <td>${fmt(principal + interest)} 元</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // 通知存款挂牌利率（国有大行自 2025-05-20 起执行）：1天 0.10%，7天 0.30%
+  function renderNotice(amount) {
+    const terms = [['1天通知', 0.10], ['7天通知', 0.30]];
+    document.getElementById('tbodyNotice').innerHTML = terms.map(([label, rate]) => {
+      const interest = amount * rate / 100;
+      return `<tr>
+        <td>${label}</td>
+        <td>${rate.toFixed(2)}%</td>
+        <td class="interest">${fmt(interest)} 元</td>
+        <td>${fmt(amount + interest)} 元</td>
+      </tr>`;
+    }).join('');
   }
 
   function renderCustom(amount) {
@@ -140,6 +195,7 @@
   document.getElementById('bank').addEventListener('change', render);
   document.getElementById('rate').addEventListener('input', render);
   document.getElementById('years').addEventListener('input', render);
+  document.getElementById('monthly').addEventListener('input', render);
   document.querySelectorAll('.quick button').forEach(btn => {
     btn.addEventListener('click', () => { amountEl.value = btn.dataset.amt; render(); });
   });
