@@ -45,7 +45,7 @@
 <body>
 <div class="card">
   <h1>存款利息计算器</h1>
-  <p class="sub">整存整取 · 零存整取 · 通知存款，多家银行挂牌利率对比（参考价，以银行 App 显示为准）</p>
+  <p class="sub">整存整取 · 零存整取 · 通知存款 · 大额存单，多家银行挂牌利率对比（参考价，以银行 App 显示为准）</p>
   <label for="bank">选择银行类型</label>
   <select id="bank" style="width:100%;padding:12px 14px;font-size:16px;border:1px solid #ddd;border-radius:10px;margin-bottom:20px;background:#fff">
     <option value="state">国有大行（工行 / 农行 / 中行 / 建行 / 交行）</option>
@@ -94,6 +94,17 @@
   </div>
 
   <div class="custom">
+    <label>大额存单（用上面的存款金额算，国有大行参考价）</label>
+    <p id="cdHint" style="font-size:13px;color:#888;margin-bottom:10px"></p>
+    <table>
+      <thead>
+        <tr><th>存期</th><th>年利率（约）</th><th>到期利息</th><th>本息合计</th></tr>
+      </thead>
+      <tbody id="tbodyCD"></tbody>
+    </table>
+  </div>
+
+  <div class="custom">
     <label>自定义利率试算</label>
     <div class="custom-row">
       <div>
@@ -111,7 +122,7 @@
   <p class="note">
     说明：利息 = 本金 × 年利率 × 存期（年），整存整取到期一次付息。<br>
     挂牌利率为公开参考价，各网点实际执行利率可能不同（例如工行三年期定存实际可达 1.55%），
-    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。零存整取、通知存款利率为国有大行挂牌价（2025-05-20 起执行）。<br>作者：missdong
+    办理前请以银行 App 或柜台显示为准。提前支取一般按活期利率计息。零存整取、通知存款利率为国有大行挂牌价（2025-05-20 起执行）。大额存单现为 20 万元起存，2027 年 3 月 21 日起个人起存门槛降至 10 万元；近期国有大行大额存单利率与普通定存基本同价，额度分批发行，以银行 App 显示为准。<br>作者：missdong
   </p>
 </div>
 
@@ -150,6 +161,7 @@
     renderCustom(amount);
     renderMonthly();
     renderNotice(amount);
+    renderCD(amount);
   }
 
   // 零存整取挂牌利率（国有大行自 2025-05-20 起执行）：1年 0.65%，3年/5年 0.85%
@@ -174,6 +186,23 @@
     const terms = [['1天通知', 0.10], ['7天通知', 0.30]];
     document.getElementById('tbodyNotice').innerHTML = terms.map(([label, rate]) => {
       const interest = amount * rate / 100;
+      return `<tr>
+        <td>${label}</td>
+        <td>${rate.toFixed(2)}%</td>
+        <td class="interest">${fmt(interest)} 元</td>
+        <td>${fmt(amount + interest)} 元</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // 大额存单参考利率（国有大行近期约数）：1年约1.15%，3年约1.55%，5年约1.60%
+  function renderCD(amount) {
+    const terms = [['1年', 1, 1.15], ['3年', 3, 1.55], ['5年', 5, 1.60]];
+    document.getElementById('cdHint').textContent = amount >= 200000
+      ? '已达到现行 20 万元起存门槛。'
+      : '还没到现行 20 万元起存门槛；2027 年 3 月 21 日起降到 10 万元起存，下面先按这个金额试算。';
+    document.getElementById('tbodyCD').innerHTML = terms.map(([label, years, rate]) => {
+      const interest = amount * rate / 100 * years;
       return `<tr>
         <td>${label}</td>
         <td>${rate.toFixed(2)}%</td>
